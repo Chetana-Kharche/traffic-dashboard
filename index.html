@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Traffic Analytics Dashboard</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: url("https://images.unsplash.com/photo-1503376780353-7e6692767b70") no-repeat center center fixed;
+  background-size: cover;
+}
+
+.overlay {
+  background: rgba(0,0,0,0.7);
+  min-height: 100vh;
+  padding: 20px;
+}
+
+h1 {
+  color: white;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* Cards */
+.cards {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 30px;
+}
+
+.card {
+  background: rgba(255,255,255,0.2);
+  color: white;
+  padding: 20px;
+  width: 22%;
+  text-align: center;
+  border-radius: 15px;
+  backdrop-filter: blur(8px);
+}
+
+/* Charts */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 30px;
+}
+
+.chart-box {
+  background: rgba(255,255,255,0.9);
+  padding: 20px;
+  border-radius: 15px;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<h1>🚦 Traffic Volume Analytics Dashboard</h1>
+
+<!-- Summary Cards -->
+<div class="cards">
+  <div class="card">
+    <h2 id="totalVehicles">0</h2>
+    <p>Total Vehicles</p>
+  </div>
+  <div class="card">
+    <h2 id="avgSpeed">0</h2>
+    <p>Avg Speed (km/h)</p>
+  </div>
+  <div class="card">
+    <h2 id="heavyVehicles">0</h2>
+    <p>Heavy Vehicles</p>
+  </div>
+  <div class="card">
+    <h2 id="days">0</h2>
+    <p>Days Recorded</p>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts">
+  <div class="chart-box">
+    <canvas id="vehicleChart"></canvas>
+  </div>
+  <div class="chart-box">
+    <canvas id="speedChart"></canvas>
+  </div>
+  <div class="chart-box">
+    <canvas id="pieChart"></canvas>
+  </div>
+  <div class="chart-box">
+    <canvas id="doughnutChart"></canvas>
+  </div>
+</div>
+
+</div>
+
+<script>
+fetch("http://localhost:5000/traffic")
+.then(res => res.json())
+.then(data => {
+
+  const dates = data.map(d => d.date);
+  const vehicleCounts = data.map(d => d.vehicle_count);
+  const speeds = data.map(d => d.avg_speed);
+  const heavy = data.map(d => d.heavy_vehicles);
+
+  const totalVehicles = vehicleCounts.reduce((a,b)=>a+b,0);
+  const totalHeavy = heavy.reduce((a,b)=>a+b,0);
+  const avgSpeed = (speeds.reduce((a,b)=>a+b,0)/speeds.length).toFixed(1);
+
+  document.getElementById("totalVehicles").innerText = totalVehicles;
+  document.getElementById("avgSpeed").innerText = avgSpeed;
+  document.getElementById("heavyVehicles").innerText = totalHeavy;
+  document.getElementById("days").innerText = data.length;
+
+  // Bar Chart
+  new Chart(vehicleChart, {
+    type: "bar",
+    data: {
+      labels: dates,
+      datasets: [{
+        label: "Vehicle Count",
+        data: vehicleCounts,
+        backgroundColor: "steelblue"
+      }]
+    }
+  });
+
+  // Line Chart
+  new Chart(speedChart, {
+    type: "line",
+    data: {
+      labels: dates,
+      datasets: [{
+        label: "Average Speed",
+        data: speeds,
+        borderColor: "green",
+        fill: false
+      }]
+    }
+  });
+
+  // Pie Chart
+  new Chart(pieChart, {
+    type: "pie",
+    data: {
+      labels: ["Heavy Vehicles", "Light Vehicles"],
+      datasets: [{
+        data: [totalHeavy, totalVehicles - totalHeavy],
+        backgroundColor: ["red", "orange"]
+      }]
+    }
+  });
+
+  // Doughnut Chart
+  new Chart(doughnutChart, {
+    type: "doughnut",
+    data: {
+      labels: dates,
+      datasets: [{
+        data: vehicleCounts
+      }]
+    }
+  });
+
+});
+</script>
+
+</body>
+</html>
